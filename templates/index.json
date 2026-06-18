@@ -88,6 +88,46 @@
         "padding-block-end": 72
       }
     },
+    "homepage_categories_k7Xm2R": {
+      "type": "homepage-categories",
+      "settings": {
+        "heading": "Popular categories",
+        "badge_text": "New Arrivals",
+        "accent_color": "#27863A",
+        "section_width": "page-width",
+        "padding-block-start": 40,
+        "padding-block-end": 40
+      },
+      "blocks": {
+        "tab_women": {
+          "type": "tab",
+          "settings": {
+            "label": "Women",
+            "view_all_text": "All Women's Clothing",
+            "view_all_image": "shopify://shop_images/rectangle-3723-desktop-hp-categories-section-I185145314184441645.png"
+          }
+        },
+        "tab_men": {
+          "type": "tab",
+          "settings": {
+            "label": "Men",
+            "view_all_text": "All Men's Clothing"
+          }
+        },
+        "tab_gear": {
+          "type": "tab",
+          "settings": {
+            "label": "Gear",
+            "view_all_text": "All Gear"
+          }
+        }
+      },
+      "block_order": [
+        "tab_women",
+        "tab_men",
+        "tab_gear"
+      ]
+    },
     "product_list_fa6P9H": {
       "type": "product-list",
       "blocks": {
@@ -277,6 +317,7 @@
   },
   "order": [
     "hero_jVaWmY",
+    "homepage_categories_k7Xm2R",
     "product_list_fa6P9H"
   ]
 }

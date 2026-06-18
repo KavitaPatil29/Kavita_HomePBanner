@@ -1,0 +1,648 @@
+{% liquid
+  assign section_width = section.settings.section_width
+  assign heading = section.settings.heading
+  assign badge_text = section.settings.badge_text
+  assign accent_color = section.settings.accent_color
+%}
+
+<div
+  class="
+    section
+    section--{{ section_width }}
+    homepage-categories
+    spacing-style
+  "
+  style="
+    {% render 'spacing-style', settings: section.settings %}
+    --hc-accent: {{ accent_color }};
+  "
+>
+  {% if heading != blank %}
+    <h2 class="homepage-categories__heading">{{ heading | escape }}</h2>
+  {% endif %}
+
+  {% if section.blocks.size > 0 %}
+    <homepage-categories-tabs class="homepage-categories__tabs-wrapper">
+      <div class="homepage-categories__tab-bar" role="tablist">
+        {% for block in section.blocks %}
+          <button
+            class="homepage-categories__tab{% if forloop.first %} homepage-categories__tab--active{% endif %}"
+            role="tab"
+            aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+            aria-controls="hc-panel-{{ section.id }}-{{ forloop.index0 }}"
+            data-tab-index="{{ forloop.index0 }}"
+            {{ block.shopify_attributes }}
+          >
+            {{ block.settings.label | escape }}
+          </button>
+        {% endfor %}
+      </div>
+
+      {% for block in section.blocks %}
+        {% liquid
+          assign badge_handles_raw = block.settings.badge_handles | strip
+          assign badge_handles_array = badge_handles_raw | split: ','
+          assign collections = block.settings.collections
+        %}
+
+        <div
+          class="homepage-categories__panel{% if forloop.first %} homepage-categories__panel--active{% endif %}"
+          id="hc-panel-{{ section.id }}-{{ forloop.index0 }}"
+          role="tabpanel"
+          {% unless forloop.first %}hidden{% endunless %}
+        >
+          <div class="homepage-categories__carousel-wrapper">
+            <div class="homepage-categories__carousel" data-carousel>
+              {% for collection in collections %}
+                {% liquid
+                  assign show_badge = false
+                  if badge_handles_raw != blank
+                    for handle_item in badge_handles_array
+                      assign trimmed_handle = handle_item | strip
+                      if collection.handle == trimmed_handle
+                        assign show_badge = true
+                        break
+                      endif
+                    endfor
+                  endif
+                %}
+                <a href="{{ collection.url }}" class="homepage-categories__card">
+                  <div class="homepage-categories__card-image-wrap">
+                    {% if collection.featured_image != blank %}
+                      {{
+                        collection.featured_image
+                        | image_url: width: collection.featured_image.width
+                        | image_tag:
+                          sizes: '(min-width: 750px) 208px, 60vw',
+                          widths: '208,300,416,500',
+                          loading: 'lazy',
+                          alt: collection.title,
+                          class: 'homepage-categories__card-image'
+                      }}
+                    {% else %}
+                      {{ 'collection-1' | placeholder_svg_tag: 'homepage-categories__card-placeholder' }}
+                    {% endif %}
+                  </div>
+                  <div class="homepage-categories__card-content">
+                    <span class="homepage-categories__card-title">{{ collection.title | escape }}</span>
+                    {% if show_badge and badge_text != blank %}
+                      <span class="homepage-categories__badge">
+                        <span class="homepage-categories__badge-dot"></span>
+                        <span class="homepage-categories__badge-text">{{ badge_text | escape }}</span>
+                      </span>
+                    {% endif %}
+                  </div>
+                </a>
+              {% endfor %}
+
+              {% if collections.count == 0 %}
+                {% for i in (1..6) %}
+                  <div class="homepage-categories__card">
+                    <div class="homepage-categories__card-image-wrap">
+                      {{ 'collection-1' | placeholder_svg_tag: 'homepage-categories__card-placeholder' }}
+                    </div>
+                    <div class="homepage-categories__card-content">
+                      <span class="homepage-categories__card-title">Collection {{ i }}</span>
+                    </div>
+                  </div>
+                {% endfor %}
+              {% endif %}
+
+              {% if block.settings.view_all_text != blank %}
+                <a
+                  href="{{ block.settings.view_all_link }}"
+                  class="homepage-categories__view-all-card"
+                >
+                  {% if block.settings.view_all_image != blank %}
+                    {{
+                      block.settings.view_all_image
+                      | image_url: width: block.settings.view_all_image.width
+                      | image_tag:
+                        sizes: '(min-width: 750px) 208px, 60vw',
+                        widths: '208,300,416,500',
+                        loading: 'lazy',
+                        alt: block.settings.view_all_text,
+                        class: 'homepage-categories__view-all-image'
+                    }}
+                  {% else %}
+                    <div class="homepage-categories__view-all-placeholder"></div>
+                  {% endif %}
+                  <span class="homepage-categories__view-all-arrow" aria-hidden="true">
+                    <svg width="15" height="19" viewBox="0 0 15 19" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M1 1L13 9.5L1 18" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span class="homepage-categories__view-all-text">{{ block.settings.view_all_text | escape }}</span>
+                </a>
+              {% endif %}
+            </div>
+
+            <button class="homepage-categories__nav-btn" data-nav-btn aria-label="Scroll right">
+              <svg width="11" height="20" viewBox="0 0 11 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M1 1L10 10L1 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      {% endfor %}
+    </homepage-categories-tabs>
+  {% endif %}
+</div>
+
+<script>
+  if (!customElements.get('homepage-categories-tabs')) {
+    class HomepageCategoriesTabs extends HTMLElement {
+      connectedCallback() {
+        this.tabs = this.querySelectorAll('[role="tab"]');
+        this.panels = this.querySelectorAll('[role="tabpanel"]');
+        this.navBtns = this.querySelectorAll('[data-nav-btn]');
+
+        for (const tab of this.tabs) {
+          tab.addEventListener('click', this.handleTabClick.bind(this));
+        }
+
+        for (const btn of this.navBtns) {
+          btn.addEventListener('click', this.handleNavClick.bind(this));
+        }
+
+        this.updateNavVisibility();
+      }
+
+      handleTabClick(event) {
+        const clickedTab = event.currentTarget;
+        const index = clickedTab.dataset.tabIndex;
+
+        for (const tab of this.tabs) {
+          const isActive = tab.dataset.tabIndex === index;
+          tab.classList.toggle('homepage-categories__tab--active', isActive);
+          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        }
+
+        for (const panel of this.panels) {
+          const panelIndex = panel.id.split('-').pop();
+          const isActive = panelIndex === index;
+          panel.classList.toggle('homepage-categories__panel--active', isActive);
+          panel.hidden = !isActive;
+        }
+
+        this.updateNavVisibility();
+      }
+
+      handleNavClick(event) {
+        const btn = event.currentTarget;
+        const panel = btn.closest('.homepage-categories__panel');
+        if (!panel) return;
+
+        const carousel = panel.querySelector('[data-carousel]');
+        if (!carousel) return;
+
+        const card = carousel.querySelector('.homepage-categories__card, .homepage-categories__view-all-card');
+        const scrollAmount = card ? card.offsetWidth + 16 : 224;
+
+        carousel.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+      }
+
+      updateNavVisibility() {
+        for (const panel of this.panels) {
+          if (panel.hidden) continue;
+
+          const carousel = panel.querySelector('[data-carousel]');
+          const btn = panel.querySelector('[data-nav-btn]');
+          if (!carousel || !btn) continue;
+
+          const checkScroll = () => {
+            const isScrollable = carousel.scrollWidth > carousel.clientWidth;
+            const isAtEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 2;
+            btn.style.display = (isScrollable && !isAtEnd) ? 'flex' : 'none';
+          };
+
+          checkScroll();
+          carousel.addEventListener('scroll', checkScroll, { passive: true });
+        }
+      }
+    }
+
+    customElements.define('homepage-categories-tabs', HomepageCategoriesTabs);
+  }
+</script>
+
+{% stylesheet %}
+  .homepage-categories {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .homepage-categories__heading {
+    font-family: var(--font-heading--family);
+    font-weight: 700;
+    font-size: 40px;
+    line-height: 48px;
+    color: var(--color-foreground);
+    margin: 0 0 28px;
+  }
+
+  .homepage-categories__tabs-wrapper {
+    display: block;
+  }
+
+  .homepage-categories__tab-bar {
+    display: flex;
+    gap: 32px;
+    align-items: center;
+    margin-block-end: 32px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .homepage-categories__tab-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .homepage-categories__tab {
+    font-family: var(--font-heading--family);
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 400;
+    color: var(--color-foreground);
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .homepage-categories__tab--active {
+    font-weight: 700;
+    background: var(--color-foreground);
+    color: var(--color-background);
+    border-radius: 24px;
+    padding: 12px 24px;
+  }
+
+  .homepage-categories__panel {
+    display: none;
+  }
+
+  .homepage-categories__panel--active {
+    display: block;
+  }
+
+  .homepage-categories__carousel-wrapper {
+    position: relative;
+  }
+
+  .homepage-categories__carousel {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .homepage-categories__carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .homepage-categories__card {
+    scroll-snap-align: start;
+    flex: 0 0 208px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .homepage-categories__card-image-wrap {
+    aspect-ratio: 208 / 277;
+    overflow: hidden;
+    background: #f5f5f5;
+  }
+
+  .homepage-categories__card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .homepage-categories__card-placeholder {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .homepage-categories__card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-block-start: 12px;
+  }
+
+  .homepage-categories__card-title {
+    font-family: var(--font-heading--family);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 24px;
+    color: var(--color-foreground);
+  }
+
+  .homepage-categories__badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .homepage-categories__badge-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--hc-accent);
+    flex-shrink: 0;
+  }
+
+  .homepage-categories__badge-text {
+    font-family: var(--font-heading--family);
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--hc-accent);
+  }
+
+  .homepage-categories__view-all-card {
+    scroll-snap-align: start;
+    flex: 0 0 208px;
+    aspect-ratio: 208 / 277;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: #fff;
+  }
+
+  .homepage-categories__view-all-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.9;
+  }
+
+  .homepage-categories__view-all-placeholder {
+    position: absolute;
+    inset: 0;
+    background: #666;
+  }
+
+  .homepage-categories__view-all-arrow {
+    position: absolute;
+    inset-block-start: 16px;
+    inset-inline-start: 16px;
+    opacity: 0.3;
+    z-index: 1;
+  }
+
+  .homepage-categories__view-all-text {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-heading--family);
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 28px;
+    text-align: center;
+    text-decoration: underline;
+    color: #fff;
+    max-width: 80%;
+    padding: 16px;
+  }
+
+  .homepage-categories__nav-btn {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--hc-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    z-index: 2;
+    color: var(--hc-accent);
+    padding: 0;
+  }
+
+  .homepage-categories__nav-btn:focus-visible {
+    outline: 2px solid var(--hc-accent);
+    outline-offset: 2px;
+  }
+
+  @media screen and (max-width: 749px) {
+    .homepage-categories__heading {
+      font-size: 28px;
+      line-height: 34px;
+      margin-block-end: 20px;
+    }
+
+    .homepage-categories__tab-bar {
+      margin-block-end: 24px;
+    }
+
+    .homepage-categories__tab {
+      font-size: 16px;
+      line-height: 20px;
+    }
+
+    .homepage-categories__tab--active {
+      padding: 10px 20px;
+    }
+
+    .homepage-categories__card {
+      flex: 0 0 60vw;
+    }
+
+    .homepage-categories__view-all-card {
+      flex: 0 0 60vw;
+    }
+
+    .homepage-categories__card-title {
+      font-size: 16px;
+      line-height: 20px;
+    }
+
+    .homepage-categories__nav-btn {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .homepage-categories__tab {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Homepage categories",
+  "class": "homepage-categories-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Popular categories"
+    },
+    {
+      "type": "text",
+      "id": "badge_text",
+      "label": "Badge text",
+      "default": "New Arrivals"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent color",
+      "default": "#27863A"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "Width",
+      "options": [
+        {
+          "value": "page-width",
+          "label": "Page width"
+        },
+        {
+          "value": "full-width",
+          "label": "Full width"
+        }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "Top padding",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "Bottom padding",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 40
+    }
+  ],
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "Tab",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Tab label",
+          "default": "Tab"
+        },
+        {
+          "type": "collection_list",
+          "id": "collections",
+          "label": "Collections"
+        },
+        {
+          "type": "textarea",
+          "id": "badge_handles",
+          "label": "Badge handles",
+          "info": "Comma-separated collection handles that show the badge"
+        },
+        {
+          "type": "header",
+          "content": "View all card"
+        },
+        {
+          "type": "text",
+          "id": "view_all_text",
+          "label": "View all text",
+          "default": "View all"
+        },
+        {
+          "type": "url",
+          "id": "view_all_link",
+          "label": "View all link"
+        },
+        {
+          "type": "image_picker",
+          "id": "view_all_image",
+          "label": "View all image"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Homepage categories",
+      "settings": {
+        "heading": "Popular categories",
+        "badge_text": "New Arrivals",
+        "accent_color": "#27863A",
+        "section_width": "page-width",
+        "padding-block-start": 40,
+        "padding-block-end": 40
+      },
+      "blocks": [
+        {
+          "type": "tab",
+          "settings": {
+            "label": "Women",
+            "view_all_text": "All Women's Clothing"
+          }
+        },
+        {
+          "type": "tab",
+          "settings": {
+            "label": "Men",
+            "view_all_text": "All Men's Clothing"
+          }
+        },
+        {
+          "type": "tab",
+          "settings": {
+            "label": "Gear",
+            "view_all_text": "All Gear"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
