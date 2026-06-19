@@ -94,6 +94,7 @@
         "heading": "Popular categories",
         "badge_text": "New Arrivals",
         "accent_color": "#27863A",
+        "color_scheme": "scheme-1",
         "section_width": "page-width",
         "padding-block-start": 40,
         "padding-block-end": 40
